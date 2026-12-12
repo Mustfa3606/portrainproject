@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#000000">
+  <title>Living ASCII Portrait</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <canvas id="wallpaper"></canvas>
+
+  <!-- Put your music file in this folder and name it song.mp3. -->
+  <audio id="background-music" src="song.mp3" loop preload="auto"></audio>
+
+  <button id="sound-toggle" type="button" aria-label="Enable sound" aria-pressed="false">
+    <span id="sound-icon" aria-hidden="true">♫</span>
+    <span id="sound-label">Enable sound</span>
+  </button>
+
+  <script src="portrait-data.js"></script>
+  <script src="wallpaper.js"></script>
+  <script>
+    (() => {
+      const audio = document.getElementById('background-music');
+      const button = document.getElementById('sound-toggle');
+      const label = document.getElementById('sound-label');
+      const icon = document.getElementById('sound-icon');
+      let enabled = false;
+
+      async function startMusic() {
+        try {
+          await audio.play();
+          enabled = true;
+          button.setAttribute('aria-pressed', 'true');
+          button.setAttribute('aria-label', 'Mute sound');
+          label.textContent = 'Sound on';
+          icon.textContent = '♫';
+        } catch (error) {
+          enabled = false;
+          button.setAttribute('aria-pressed', 'false');
+          button.setAttribute('aria-label', 'Enable sound');
+          label.textContent = 'Enable sound';
+          icon.textContent = '♫';
+        }
+      }
+
+      function stopMusic() {
+        audio.pause();
+        enabled = false;
+        button.setAttribute('aria-pressed', 'false');
+        button.setAttribute('aria-label', 'Enable sound');
+        label.textContent = 'Sound off';
+        icon.textContent = '♪';
+      }
+
+      // Attempt autoplay. Browsers may reject audible autoplay until user interaction.
+      startMusic();
+
+      button.addEventListener('click', (event) => {
+        event.stopPropagation();
+        if (enabled && !audio.paused) stopMusic();
+        else startMusic();
+      });
+
+      // Any first user gesture on the page can unlock audio playback.
+      const unlock = (event) => {
+        // Let the dedicated toggle handle its own click without a double toggle.
+        if (event && button.contains(event.target)) return;
+        if (!enabled) startMusic();
+        document.removeEventListener('pointerdown', unlock);
+        document.removeEventListener('keydown', unlock);
+      };
+      document.addEventListener('pointerdown', unlock);
+      document.addEventListener('keydown', unlock);
+
+      audio.addEventListener('error', () => {
+        label.textContent = 'Add song.mp3';
+        button.setAttribute('aria-label', 'Add song.mp3 to project folder');
+      });
+    })();
+  </script>
+</body>
+</html>
